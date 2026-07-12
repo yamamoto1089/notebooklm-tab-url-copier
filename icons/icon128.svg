@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="NotebookLM Tab URL Copier">
+  <rect width="128" height="128" rx="26" fill="#1f6feb"/>
+  <path fill="#fff" d="M27 36a9 9 0 0 1 9-9h45a9 9 0 0 1 9 9v55H36a9 9 0 0 1-9-9V36Zm11 2v42h41V38H38Z"/>
+  <path fill="#b7d7ff" d="M50 48h42a9 9 0 0 1 9 9v35a9 9 0 0 1-9 9H50V48Zm11 11v31h29V59H61Z"/>
+  <path fill="#fff" d="M65 69h20v8H65v-8Z"/>
+</svg>
