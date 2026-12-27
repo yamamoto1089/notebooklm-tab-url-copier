@@ -18,6 +18,7 @@ body {
 }
 
 button,
+select,
 textarea {
   font: inherit;
 }
@@ -80,6 +81,14 @@ svg {
   width: 18px;
   height: 18px;
   fill: currentColor;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #465466;
+  font-size: 12px;
 }
 
 .url-preview {
