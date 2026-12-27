@@ -1,17 +1,17 @@
 "use strict";
-const sourceSelect = getElement("source");
+const sourceTabs = getElement("source");
 const summaryElement = getElement("summary");
 const previewElement = getElement("urlPreview");
-const copyableCountElement = getElement("copyableCount");
 const excludedCountElement = getElement("excludedCount");
 const copyButton = getElement("copyButton");
 const refreshButton = getElement("refreshButton");
 const statusElement = getElement("status");
 let currentUrls = [];
+let latestLoadId = 0;
 refreshButton.addEventListener("click", () => {
     void loadUrls();
 });
-sourceSelect.addEventListener("change", () => {
+sourceTabs.addEventListener("change", () => {
     void loadUrls();
 });
 copyButton.addEventListener("click", () => {
@@ -28,29 +28,30 @@ function getElement(id) {
     return element;
 }
 async function loadUrls() {
+    const loadId = ++latestLoadId;
     setStatus("");
-    summaryElement.textContent = "読み込み中...";
-    copyButton.disabled = true;
-    sourceSelect.disabled = true;
+    renderUrls([]);
+    summaryElement.textContent = "読み込み中…";
+    excludedCountElement.textContent = "";
     refreshButton.disabled = true;
     try {
-        const result = sourceSelect.value === "page"
+        const result = sourceTabs.querySelector(":checked")?.value === "page"
             ? await loadPageUrls()
             : collectCopyableUrls(await chrome.tabs.query({ currentWindow: true }));
-        currentUrls = result.urls;
+        // The user switched tabs while this was loading.
+        if (loadId !== latestLoadId) {
+            return;
+        }
         renderResult(result);
     }
     catch (error) {
-        currentUrls = [];
-        previewElement.value = "";
-        renderCounts(0, 0);
-        summaryElement.textContent = "URLを取得できませんでした。";
+        if (loadId !== latestLoadId) {
+            return;
+        }
+        summaryElement.textContent = "取得できませんでした";
         setStatus(getErrorMessage(error), "error");
     }
-    finally {
-        sourceSelect.disabled = false;
-        refreshButton.disabled = false;
-    }
+    refreshButton.disabled = false;
 }
 async function loadPageUrls() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -161,19 +162,19 @@ function isHttpUrl(value) {
 }
 function renderResult(result) {
     const excludedTotal = getExcludedTotal(result.excluded);
-    previewElement.value = result.urls.join("\n");
-    renderCounts(result.urls.length, excludedTotal);
-    copyButton.disabled = result.urls.length === 0;
-    if (result.urls.length === 0) {
-        summaryElement.textContent = "コピー対象のURLはありません。";
-        return;
-    }
-    const excludedText = excludedTotal > 0 ? ` / ${excludedTotal}件除外` : "";
-    summaryElement.textContent = `${result.urls.length}件のURLをコピーできます${excludedText}`;
+    renderUrls(result.urls);
+    summaryElement.textContent =
+        result.urls.length > 0 ? `${result.urls.length}件のURL` : "URLがありません";
+    excludedCountElement.textContent =
+        excludedTotal > 0 ? `重複など${excludedTotal}件を除外` : "";
 }
-function renderCounts(copyableCount, excludedCount) {
-    copyableCountElement.textContent = `コピー対象: ${copyableCount}件`;
-    excludedCountElement.textContent = `除外: ${excludedCount}件`;
+function renderUrls(urls) {
+    currentUrls = urls;
+    previewElement.value = urls.join("\n");
+    previewElement.classList.remove("copied");
+    previewElement.style.setProperty("--url-count", String(urls.length));
+    copyButton.disabled = urls.length === 0;
+    copyButton.textContent = urls.length > 0 ? `${urls.length}件をコピー` : "コピー";
 }
 async function copyCurrentUrls() {
     if (currentUrls.length === 0) {
@@ -183,7 +184,8 @@ async function copyCurrentUrls() {
     const text = currentUrls.join("\n");
     try {
         await writeClipboardText(text);
-        setStatus(`${currentUrls.length}件のURLをコピーしました。`);
+        previewElement.classList.add("copied");
+        setStatus("コピーしました。NotebookLMに貼り付けてください。");
     }
     catch (error) {
         setStatus(getErrorMessage(error), "error");

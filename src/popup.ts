@@ -31,22 +31,22 @@ interface TabUrlResult {
 
 type PageResult = { urls: string[] } | { error: string };
 
-const sourceSelect = getElement<HTMLSelectElement>("source");
+const sourceTabs = getElement<HTMLFieldSetElement>("source");
 const summaryElement = getElement<HTMLParagraphElement>("summary");
 const previewElement = getElement<HTMLTextAreaElement>("urlPreview");
-const copyableCountElement = getElement<HTMLSpanElement>("copyableCount");
 const excludedCountElement = getElement<HTMLSpanElement>("excludedCount");
 const copyButton = getElement<HTMLButtonElement>("copyButton");
 const refreshButton = getElement<HTMLButtonElement>("refreshButton");
 const statusElement = getElement<HTMLParagraphElement>("status");
 
 let currentUrls: string[] = [];
+let latestLoadId = 0;
 
 refreshButton.addEventListener("click", () => {
   void loadUrls();
 });
 
-sourceSelect.addEventListener("change", () => {
+sourceTabs.addEventListener("change", () => {
   void loadUrls();
 });
 
@@ -69,30 +69,35 @@ function getElement<T extends HTMLElement>(id: string): T {
 }
 
 async function loadUrls(): Promise<void> {
+  const loadId = ++latestLoadId;
   setStatus("");
-  summaryElement.textContent = "読み込み中...";
-  copyButton.disabled = true;
-  sourceSelect.disabled = true;
+  renderUrls([]);
+  summaryElement.textContent = "読み込み中…";
+  excludedCountElement.textContent = "";
   refreshButton.disabled = true;
 
   try {
     const result =
-      sourceSelect.value === "page"
+      sourceTabs.querySelector<HTMLInputElement>(":checked")?.value === "page"
         ? await loadPageUrls()
         : collectCopyableUrls(await chrome.tabs.query({ currentWindow: true }));
 
-    currentUrls = result.urls;
+    // The user switched tabs while this was loading.
+    if (loadId !== latestLoadId) {
+      return;
+    }
+
     renderResult(result);
   } catch (error) {
-    currentUrls = [];
-    previewElement.value = "";
-    renderCounts(0, 0);
-    summaryElement.textContent = "URLを取得できませんでした。";
+    if (loadId !== latestLoadId) {
+      return;
+    }
+
+    summaryElement.textContent = "取得できませんでした";
     setStatus(getErrorMessage(error), "error");
-  } finally {
-    sourceSelect.disabled = false;
-    refreshButton.disabled = false;
   }
+
+  refreshButton.disabled = false;
 }
 
 async function loadPageUrls(): Promise<TabUrlResult> {
@@ -238,23 +243,20 @@ function isHttpUrl(value: string): boolean {
 function renderResult(result: TabUrlResult): void {
   const excludedTotal = getExcludedTotal(result.excluded);
 
-  previewElement.value = result.urls.join("\n");
-  renderCounts(result.urls.length, excludedTotal);
-  copyButton.disabled = result.urls.length === 0;
-
-  if (result.urls.length === 0) {
-    summaryElement.textContent = "コピー対象のURLはありません。";
-    return;
-  }
-
-  const excludedText =
-    excludedTotal > 0 ? ` / ${excludedTotal}件除外` : "";
-  summaryElement.textContent = `${result.urls.length}件のURLをコピーできます${excludedText}`;
+  renderUrls(result.urls);
+  summaryElement.textContent =
+    result.urls.length > 0 ? `${result.urls.length}件のURL` : "URLがありません";
+  excludedCountElement.textContent =
+    excludedTotal > 0 ? `重複など${excludedTotal}件を除外` : "";
 }
 
-function renderCounts(copyableCount: number, excludedCount: number): void {
-  copyableCountElement.textContent = `コピー対象: ${copyableCount}件`;
-  excludedCountElement.textContent = `除外: ${excludedCount}件`;
+function renderUrls(urls: string[]): void {
+  currentUrls = urls;
+  previewElement.value = urls.join("\n");
+  previewElement.classList.remove("copied");
+  previewElement.style.setProperty("--url-count", String(urls.length));
+  copyButton.disabled = urls.length === 0;
+  copyButton.textContent = urls.length > 0 ? `${urls.length}件をコピー` : "コピー";
 }
 
 async function copyCurrentUrls(): Promise<void> {
@@ -267,7 +269,8 @@ async function copyCurrentUrls(): Promise<void> {
 
   try {
     await writeClipboardText(text);
-    setStatus(`${currentUrls.length}件のURLをコピーしました。`);
+    previewElement.classList.add("copied");
+    setStatus("コピーしました。NotebookLMに貼り付けてください。");
   } catch (error) {
     setStatus(getErrorMessage(error), "error");
   }

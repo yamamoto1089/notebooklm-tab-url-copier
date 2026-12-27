@@ -8,39 +8,30 @@
   </head>
   <body>
     <main class="popup-shell">
-      <header class="header">
-        <div>
-          <h1>Tab URLs</h1>
-          <p id="summary" class="summary">読み込み中...</p>
-        </div>
-        <button id="refreshButton" class="icon-button" type="button" aria-label="更新" title="更新">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M20 11a8 8 0 0 0-14.1-5.2L4 7.7V3H2v8h8V9H5.5l1.8-1.8A6 6 0 1 1 6 13H4a8 8 0 1 0 16-2Z" />
-          </svg>
-        </button>
-      </header>
+      <h1><img src="icons/icon.svg" alt="" width="28" height="28" />URLをまとめてコピー</h1>
 
-      <label class="source">
-        取得元
-        <select id="source">
-          <option value="tabs" selected>開いているタブ</option>
-          <option value="page">このページの動画・記事（YouTube / note / はてなブログ）</option>
-        </select>
-      </label>
+      <div>
+        <fieldset id="source" class="tabs">
+          <legend class="visually-hidden">取得元</legend>
+          <label><input type="radio" name="source" value="tabs" checked />開いているタブ</label>
+          <label><input type="radio" name="source" value="page" />このページの一覧</label>
+        </fieldset>
 
-      <textarea id="urlPreview" class="url-preview" readonly spellcheck="false"></textarea>
+        <section class="sheet">
+          <div class="sheet-header">
+            <p id="summary" class="summary" role="status">読み込み中…</p>
+            <span id="excludedCount" class="excluded"></span>
+            <button id="refreshButton" class="icon-button" type="button" aria-label="更新" title="更新">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 3.5v5.1h-5.1" />
+              </svg>
+            </button>
+          </div>
+          <textarea id="urlPreview" class="url-preview" aria-label="コピーするURL" readonly spellcheck="false"></textarea>
+        </section>
+      </div>
 
-      <section class="details" aria-live="polite">
-        <span id="copyableCount">コピー対象: 0件</span>
-        <span id="excludedCount">除外: 0件</span>
-      </section>
-
-      <button id="copyButton" class="copy-button" type="button">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M16 1H4a2 2 0 0 0-2 2v12h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z" />
-        </svg>
-        コピー
-      </button>
+      <button id="copyButton" class="copy-button" type="button" disabled>コピー</button>
 
       <p id="status" class="status" role="status"></p>
     </main>
